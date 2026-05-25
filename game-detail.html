@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GameLab - Game Details</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="game-detail.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-content">
+      <div class="brand-group">
+        <a class="brand" href="index.html" aria-label="Go to main page">
+          <div class="logo" aria-label="GameLab logo">
+            <span class="logo-g">G</span>
+            <span class="logo-shape"></span>
+          </div>
+          <div>
+            <h1>GameLab</h1>
+            <p>Премиум ассеты для инди и AAA проектов.</p>
+          </div>
+        </a>
+      </div>
+
+      <form class="search-wrap" role="search" aria-label="Search assets" action="index.html" method="get">
+        <span class="search-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"></circle>
+            <path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+          </svg>
+        </span>
+        <input class="search-input" type="search" name="search" placeholder="Поиск ассетов, инструментов, категорий..." aria-label="Поиск ассетов по названию или категории">
+        <button class="search-btn" type="submit">Поиск</button>
+      </form>
+
+      <nav class="top-nav" aria-label="Main navigation">
+        <a class="btn btn-nav" href="games.html">Игры</a>
+        <a class="btn btn-nav" href="forum.html">Форум</a>
+        <a class="btn btn-nav" href="study.html">Учебные материалы</a>
+      </nav>
+
+      <a class="account-link" href="profile.html" aria-label="Открыть аккаунт">
+        <span class="account-icon" aria-hidden="true"></span>
+      </a>
+    </div>
+  </header>
+
+  <main class="game-detail-page">
+    <a class="back-link" href="games.html">&larr; Back to games</a>
+
+    <section class="game-hero-card" id="game-card" aria-live="polite">
+      <div class="game-media-wrap">
+        <img class="game-detail-image" id="game-image" src="https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=900&q=80" alt="Game preview">
+      </div>
+      <div class="game-main-info">
+        <span class="game-badge" id="game-genre">Genre</span>
+        <h2 id="game-title">Loading game...</h2>
+        <p class="game-intro" id="game-intro"></p>
+        <p class="game-full-description" id="game-full-description"></p>
+
+        <div class="game-meta-grid">
+          <div class="meta-item"><strong>Publisher:</strong> <span id="game-developer"></span></div>
+          <div class="meta-item"><strong>Rating:</strong> <span id="game-rating"></span></div>
+          <div class="meta-item"><strong>Release date:</strong> <span id="game-release"></span></div>
+          <div class="meta-item"><strong>Archive size:</strong> <span id="game-archive-size"></span></div>
+          <div class="meta-item"><strong>Installed size:</strong> <span id="game-installed-size"></span></div>
+          <div class="meta-item"><strong>Platform:</strong> <span id="game-platform"></span></div>
+          <div class="meta-item"><strong>Multiplayer:</strong> <span id="game-multiplayer"></span></div>
+        </div>
+
+        <ul class="game-features" id="game-features"></ul>
+
+        <div class="game-actions">
+          <a class="btn btn-primary btn-large" id="game-download" href="#" hidden>Download</a>
+          <button id="delete-game-btn" class="btn btn-danger" style="display: none;">Delete Game</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- System requirements -->
+    <section class="game-requirements" id="game-requirements">
+      <h3>System Requirements</h3>
+      <div class="requirements-grid">
+        <div class="requirements-col">
+          <h4>Minimum</h4>
+          <div class="req-list" id="req-minimum"></div>
+        </div>
+        <div class="requirements-col">
+          <h4>Recommended</h4>
+          <div class="req-list" id="req-recommended"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Additional screenshots -->
+    <section class="game-screenshots">
+      <h3>Screenshots</h3>
+      <div class="screenshots-grid" id="screenshots-grid"></div>
+    </section>
+
+    <!-- Rating section -->
+    <section class="game-rating-section">
+      <h3>Rate this game</h3>
+      <p class="section-hint" id="rating-hint">Sign in to rate this game.</p>
+
+      <div class="rating-interactive">
+        <div class="stars-select" id="stars-select" aria-label="Select rating">
+          <span class="star" data-value="1" role="button" tabindex="0">★</span>
+          <span class="star" data-value="2" role="button" tabindex="0">★</span>
+          <span class="star" data-value="3" role="button" tabindex="0">★</span>
+          <span class="star" data-value="4" role="button" tabindex="0">★</span>
+          <span class="star" data-value="5" role="button" tabindex="0">★</span>
+        </div>
+        <span class="rating-label" id="rating-label">Select your rating</span>
+      </div>
+
+      <div class="rating-shell">
+        <div class="rating-summary">
+          <span class="rating-value" id="rating-value">0.0</span>
+          <div class="stars-static" id="stars-static" aria-label="Average rating">☆☆☆☆☆</div>
+          <span class="rating-votes" id="rating-votes">0 votes</span>
+        </div>
+        <div class="rating-bars" id="rating-bars">
+          <div class="bar-row" data-star="5"><span>5</span><div class="bar"><div class="fill"></div></div><span class="bar-pct">0%</span></div>
+          <div class="bar-row" data-star="4"><span>4</span><div class="bar"><div class="fill"></div></div><span class="bar-pct">0%</span></div>
+          <div class="bar-row" data-star="3"><span>3</span><div class="bar"><div class="fill"></div></div><span class="bar-pct">0%</span></div>
+          <div class="bar-row" data-star="2"><span>2</span><div class="bar"><div class="fill"></div></div><span class="bar-pct">0%</span></div>
+          <div class="bar-row" data-star="1"><span>1</span><div class="bar"><div class="fill"></div></div><span class="bar-pct">0%</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comments section -->
+    <section class="game-comments-section">
+      <h3>Comments & Feedback</h3>
+      <p class="section-hint" id="comments-hint">Share your experience about this game.</p>
+
+      <div id="game-notice" class="game-notice" role="status" hidden></div>
+
+      <form class="comment-form" id="comment-form" action="#" method="post">
+        <label for="comment-input">Write your comment</label>
+        <div class="comment-form-rating">
+          <span class="comment-rating-label">Optional rating:</span>
+          <div class="stars-select stars-select-small" id="comment-stars-select" aria-label="Optional rating with comment">
+            <span class="star" data-value="1" role="button" tabindex="0">★</span>
+            <span class="star" data-value="2" role="button" tabindex="0">★</span>
+            <span class="star" data-value="3" role="button" tabindex="0">★</span>
+            <span class="star" data-value="4" role="button" tabindex="0">★</span>
+            <span class="star" data-value="5" role="button" tabindex="0">★</span>
+          </div>
+          <button type="button" class="btn-link" id="comment-rating-clear" hidden>Clear rating</button>
+        </div>
+        <textarea id="comment-input" rows="4" maxlength="1000" placeholder="Share your feedback about this game..."></textarea>
+        <button type="submit" class="btn btn-small" id="comment-submit-btn">Publish comment</button>
+      </form>
+
+      <div class="comments-list" id="comments-list">
+        <p class="comments-empty" id="comments-empty">No comments yet. Be the first!</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p class="footer-copy">© 2026 GameLab. All rights reserved.</p>
+      <nav class="footer-links" aria-label="Footer navigation">
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms of Service</a>
+        <a href="#">Support</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="i18n.js"></script>
+  <script src="game-details.js"></script>
+</body>
+</html>
