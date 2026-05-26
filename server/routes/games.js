@@ -1,6 +1,6 @@
 const express = require("express");
 const fs = require("fs");
-const { run, get, all } = require("../db");
+const { run, get, all, parseGenres } = require("../db");
 const { authRequired, requireModerator } = require("../middleware/auth");
 const { uploadGameFiles } = require("../middleware/upload");
 
@@ -180,6 +180,7 @@ function mapGameRow(row) {
     ...row,
     features: parseJsonField(row.features, []),
     screenshots: parseJsonField(row.screenshots, []),
+    genre: parseGenres(row.genre),
     min_requirements: parseJsonField(row.min_requirements, {}),
     rec_requirements: parseJsonField(row.rec_requirements, {})
   };
@@ -231,6 +232,7 @@ function mapSubmissionRow(row) {
   }
   return {
     ...row,
+    genre: parseGenres(row.genre),
     screenshots: parseJsonField(row.screenshots, []),
     min_requirements: parseJsonField(row.min_requirements, {}),
     rec_requirements: parseJsonField(row.rec_requirements, {})
@@ -267,7 +269,7 @@ router.get(
             s.id,
             s.title,
             s.description,
-            s.genre,
+              s.genre,
             s.cover_url,
             s.status,
             s.created_at,
@@ -280,7 +282,7 @@ router.get(
           ORDER BY s.created_at ASC
         `
       );
-      return res.json(rows);
+        return res.json(rows.map(mapSubmissionRow));
     } catch (error) {
       console.error("Failed to load moderator submissions:", error);
       return res.status(500).json({ error: "Failed to load submissions" });
@@ -501,7 +503,7 @@ router.get("/", async (req, res) => {
       title: row.title,
       slug: row.slug,
       cover_url: row.cover_url,
-      genre: row.genre,
+      genre: parseGenres(row.genre),
       rating_avg: row.rating_avg,
       rating_count: row.rating_count,
       short_description: shortDescription(row.description),
@@ -748,7 +750,7 @@ router.post("/submit", authRequired, uploadMiddleware, async (req, res) => {
 
   const title = trimField(body.title);
   const description = trimField(body.description);
-  const genre = trimField(body.genre);
+  const genresArr = parseGenres(body.genres);
   const archiveFile = files.archive?.[0];
   const thumbnailFile = files.thumbnail?.[0];
   const screenshotFiles = files.screenshots || [];
@@ -760,7 +762,7 @@ router.post("/submit", authRequired, uploadMiddleware, async (req, res) => {
   if (!description) {
     errors.push("description is required");
   }
-  if (!genre) {
+  if (!Array.isArray(genresArr) || genresArr.length === 0) {
     errors.push("genre is required");
   }
   if (!archiveFile) {
@@ -784,6 +786,7 @@ router.post("/submit", authRequired, uploadMiddleware, async (req, res) => {
     const screenshots = JSON.stringify(
       screenshotFiles.map((file) => filePublicUrl("screenshots", file.filename))
     );
+    const genreToStore = JSON.stringify(genresArr);
     const minRequirements = buildRequirements("min", body);
     const recRequirements = buildRequirements("rec", body);
     const engine = trimField(body.engine) || null;
@@ -827,7 +830,7 @@ router.post("/submit", authRequired, uploadMiddleware, async (req, res) => {
         req.user.id,
         title,
         description,
-        genre,
+        genreToStore,
         coverUrl,
         archiveUrl,
         archiveSize,

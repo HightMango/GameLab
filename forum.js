@@ -13,6 +13,16 @@ let currentPinnedId = null;
 /** id сообщения, у которого открыто меню модератора */
 let openModMenuMessageId = null;
 
+// Список онлайн-пользователей для автодополнения упоминаний
+let currentOnlineUsers = [];
+// Альтернативный (глобальный) список онлайн-пользователей, доступный из консоли
+let onlineUsersList = [];
+
+// Состояние выпадающего списка упоминаний
+let mentionDropdownEl = null;
+let mentionState = null; // { input, onSelect, items: [], selectedIndex }
+
+
 function getToken() {
   return localStorage.getItem("gamelab_token");
 }
@@ -71,8 +81,16 @@ function hasMention(content, username) {
   if (!username || !content) {
     return false;
   }
-  const pattern = new RegExp(`@${username.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
-  return pattern.test(content);
+  try {
+    const esc = username.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    // Unicode-aware boundary: not preceded or followed by letter/number/underscore
+    const pattern = new RegExp(`(^|[^\\p{L}\\p{N}_])@${esc}(?=$|[^\\p{L}\\p{N}_])`, "iu");
+    return pattern.test(content);
+  } catch (e) {
+    // Fallback for environments without unicode property escapes
+    const pattern = new RegExp(`(^|[^A-Za-z0-9_])@${username.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=$|[^A-Za-z0-9_])`, "i");
+    return pattern.test(content);
+  }
 }
 
 async function apiFetch(path, options = {}) {
@@ -224,10 +242,13 @@ function renderMessageEl(message, pinnedId) {
     el.classList.add("mention");
   }
 
+  const escapedContent = escapeHtml(message.content);
+  const contentWithMentions = wrapMentions(escapedContent);
+
   el.innerHTML = `
     <span class="msg-author">${escapeHtml(message.username)}</span>
     <span class="msg-time">${formatMessageTime(message.createdAt)}</span>
-    <p class="msg-text">${escapeHtml(message.content)}</p>
+    <p class="msg-text">${contentWithMentions}</p>
     ${buildModeratorActions(message, pinnedId)}
   `;
 
@@ -250,13 +271,15 @@ function renderPinned(pinned, pinnedId) {
   const user = getStoredUser();
   const mentionClass = hasMention(pinned.content, user?.username) ? " mention" : "";
   const modActions = buildModeratorActions(pinned, pinnedId);
+  const escapedContent = escapeHtml(pinned.content);
+  const contentWithMentions = wrapMentions(escapedContent);
 
   container.innerHTML = `
     <div class="message message-pinned${mentionClass}" data-id="${pinned.id}">
       <span class="pinned-label">📌 Закреплено</span>
       <span class="msg-author">${escapeHtml(pinned.username)}</span>
       <span class="msg-time">${formatMessageTime(pinned.createdAt)}</span>
-      <p class="msg-text">${escapeHtml(pinned.content)}</p>
+      <p class="msg-text">${contentWithMentions}</p>
       ${modActions}
     </div>
   `;
@@ -326,8 +349,161 @@ async function loadMessages() {
 
 async function loadOnline() {
   const data = await apiFetch("/forum/online");
-  renderOnline(data.users || []);
+  const users = data.users || [];
+  // Сохранить список онлайн-пользователей для автодополнения
+  currentOnlineUsers = users;
+  // Обновить дополнительные точки доступа к списку
+  onlineUsersList = users;
+  try { window.currentOnlineUsers = users; } catch (e) {}
+  renderOnline(users);
+
+  // Если выпадающий список открыт и мы сейчас в режиме упоминания, обновим его
+  try {
+    if (mentionState && mentionState.input) {
+      const frag = getCurrentMentionFragment(mentionState.input);
+      if (frag !== null) {
+        updateMentionDropdown(frag, mentionState.input, mentionState.onSelect);
+      } else {
+        hideMentionDropdown();
+      }
+    }
+  } catch (e) {
+    // Не критично — игнорируем любые ошибки обновления упоминаний
+    console.error(e);
+  }
 }
+
+/* ===== Автодополнение упоминаний (@username) ===== */
+function getCurrentMentionFragment(inputElement) {
+  if (!inputElement) return null;
+  const pos = inputElement.selectionStart ?? inputElement.value.length;
+  const value = inputElement.value || "";
+  const atIndex = value.lastIndexOf("@", pos - 1);
+  if (atIndex === -1) return null;
+  const fragment = value.slice(atIndex + 1, pos);
+  // Если между @ и курсором есть пробелы — это не упоминание
+  if (/\s/.test(fragment)) return null;
+  return fragment;
+}
+
+// Заменяет в уже экранированном тексте вхождения @username на
+// <span class="mention-text">@username</span>
+function wrapMentions(escapedText) {
+  if (!escapedText) return escapedText;
+  try {
+    // Unicode-aware: words starting with @ followed by letters/numbers/underscore
+    return escapedText.replace(/(^|[^\p{L}\p{N}_])(@[\p{L}\p{N}_]+)/gu, (m, p1, p2) => {
+      return p1 + '<span class="mention-text">' + p2 + '</span>';
+    });
+  } catch (e) {
+    // Fallback for older engines: basic latin + cyrillic
+    return escapedText.replace(/(^|\s)(@[A-Za-zА-Яа-я0-9_]+)/g, (m, p1, p2) => {
+      return p1 + '<span class="mention-text">' + p2 + '</span>';
+    });
+  }
+}
+
+function createMentionDropdown(filterText, inputElement, onSelect) {
+  if (!mentionDropdownEl) {
+    mentionDropdownEl = document.createElement("div");
+    mentionDropdownEl.className = "mention-dropdown";
+    // rely on forum.css for visuals; set minimal attributes for accessibility
+    mentionDropdownEl.setAttribute('role', 'listbox');
+    mentionDropdownEl.setAttribute('aria-hidden', 'true');
+    mentionDropdownEl.style.display = "none";
+    document.body.appendChild(mentionDropdownEl);
+  }
+  mentionState = { input: inputElement, onSelect: onSelect, items: [], selectedIndex: -1 };
+  updateMentionDropdown(filterText, inputElement, onSelect);
+  return mentionDropdownEl;
+}
+
+function updateMentionDropdown(filterText, inputElement, onSelect) {
+  if (!inputElement) return;
+  if (!mentionDropdownEl) {
+    createMentionDropdown(filterText, inputElement, onSelect);
+    return;
+  }
+
+  const users = Array.isArray(currentOnlineUsers) ? currentOnlineUsers : [];
+  const q = String(filterText || "").toLowerCase();
+  const matched = q === "" ? users.slice() : users.filter((u) => u.toLowerCase().startsWith(q));
+
+  if (!mentionState) {
+    mentionState = { input: inputElement, onSelect: onSelect, items: [], selectedIndex: -1 };
+  }
+  mentionState.items = matched;
+  mentionState.onSelect = onSelect;
+  mentionState.input = inputElement;
+  mentionState.selectedIndex = matched.length ? 0 : -1;
+
+  // Построить список безопасно через DOM API
+  mentionDropdownEl.innerHTML = "";
+  if (!matched.length) {
+    const empty = document.createElement("div");
+    empty.className = "mention-empty";
+    empty.textContent = "Пользователь не найден";
+    mentionDropdownEl.appendChild(empty);
+  } else {
+    matched.forEach((name, idx) => {
+      const item = document.createElement("div");
+      item.className = "mention-item";
+      item.dataset.index = String(idx);
+      item.dataset.name = name;
+      item.textContent = name;
+      item.setAttribute('role', 'option');
+      item.tabIndex = -1;
+      item.addEventListener("mousedown", (e) => {
+        // mousedown вместо click чтобы предотвратить потерю фокуса до обработки
+        e.preventDefault();
+        onSelect && onSelect(name);
+        hideMentionDropdown();
+      });
+      item.addEventListener('mouseenter', () => {
+        if (mentionState) {
+          mentionState.selectedIndex = idx;
+          highlightMentionSelection();
+        }
+      });
+      mentionDropdownEl.appendChild(item);
+    });
+  }
+
+  // Позиционировать под полем ввода
+  const rect = inputElement.getBoundingClientRect();
+  const scrollY = window.scrollY || window.pageYOffset;
+  const scrollX = window.scrollX || window.pageXOffset;
+  mentionDropdownEl.style.left = (rect.left + scrollX) + "px";
+  mentionDropdownEl.style.top = (rect.bottom + scrollY) + "px";
+  mentionDropdownEl.style.minWidth = rect.width + "px";
+  mentionDropdownEl.style.display = "block";
+  mentionDropdownEl.setAttribute('aria-hidden', 'false');
+
+  highlightMentionSelection();
+}
+
+function highlightMentionSelection() {
+  if (!mentionDropdownEl || !mentionState) return;
+  const items = Array.from(mentionDropdownEl.querySelectorAll(".mention-item"));
+  items.forEach((el, idx) => {
+    if (idx === mentionState.selectedIndex) {
+      el.classList.add("active");
+    } else {
+      el.classList.remove("active");
+    }
+  });
+  const sel = items[mentionState.selectedIndex];
+  if (sel) sel.scrollIntoView({ block: "nearest" });
+}
+
+function hideMentionDropdown() {
+  if (!mentionDropdownEl) return;
+  mentionDropdownEl.style.display = "none";
+  mentionDropdownEl.setAttribute('aria-hidden', 'true');
+  mentionDropdownEl.innerHTML = "";
+  mentionState = null;
+}
+
 
 function appendMessage(message) {
   const list = getMessagesList();
@@ -462,6 +638,86 @@ document.addEventListener("DOMContentLoaded", () => {
   setupAuthUi();
   setupEmojiPicker();
 
+  // ===== Настройка автодополнения упоминаний (@) =====
+  if (input) {
+    input.addEventListener("input", (e) => {
+      const frag = getCurrentMentionFragment(input);
+      if (frag !== null) {
+        // Показать/обновить выпадающий список
+        const onSelect = (name) => {
+          // Вставить @name с пробелом и сохранить курсор
+          const pos = input.selectionStart ?? input.value.length;
+          const value = input.value || "";
+          const atIndex = value.lastIndexOf("@", pos - 1);
+          if (atIndex === -1) return;
+          const before = value.slice(0, atIndex);
+          const after = value.slice(pos);
+          input.value = before + "@" + name + " " + after;
+          const newPos = before.length + 1 + name.length + 1;
+          input.setSelectionRange(newPos, newPos);
+          input.focus();
+        };
+
+        if (!mentionDropdownEl) {
+          createMentionDropdown(frag, input, onSelect);
+        } else {
+          updateMentionDropdown(frag, input, onSelect);
+        }
+      } else {
+        hideMentionDropdown();
+      }
+    });
+
+    input.addEventListener("keydown", (e) => {
+      if (!mentionState) return;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        const max = (mentionState.items && mentionState.items.length) ? mentionState.items.length - 1 : 0;
+        mentionState.selectedIndex = Math.min(max, (mentionState.selectedIndex || 0) + 1);
+        highlightMentionSelection();
+        return;
+      }
+      if (e.key === "ArrowUp") {
+        e.preventDefault();
+        mentionState.selectedIndex = Math.max(0, (mentionState.selectedIndex || 0) - 1);
+        highlightMentionSelection();
+        return;
+      }
+      if (e.key === "Enter") {
+        if (mentionState && mentionState.selectedIndex >= 0 && mentionState.items && mentionState.items.length) {
+          e.preventDefault();
+          const name = mentionState.items[mentionState.selectedIndex];
+          mentionState.onSelect && mentionState.onSelect(name);
+          hideMentionDropdown();
+        }
+      }
+      if (e.key === "Escape") {
+        if (mentionState) {
+          hideMentionDropdown();
+          e.preventDefault();
+        }
+      }
+    });
+
+    document.addEventListener("mousedown", (ev) => {
+      if (!mentionDropdownEl) return;
+      if (ev.target.closest && ev.target.closest('.mention-dropdown')) return;
+      if (ev.target.closest && ev.target.closest('#chat-input')) return;
+      if (ev.target.closest && (ev.target.closest('#emoji-panel') || ev.target.closest('#emoji-toggle'))) return;
+      hideMentionDropdown();
+    });
+
+    input.addEventListener("blur", () => {
+      // Небольшая задержка чтобы обработать клики по выпадающему списку
+      setTimeout(() => {
+        if (document.activeElement && document.activeElement.closest && document.activeElement.closest('.mention-dropdown')) {
+          return;
+        }
+        hideMentionDropdown();
+      }, 150);
+    });
+  }
+
   loadMessages().catch((err) => console.error(err));
   loadOnline().catch((err) => console.error(err));
 
@@ -491,6 +747,8 @@ document.addEventListener("DOMContentLoaded", () => {
         body: JSON.stringify({ content: text })
       });
       appendMessage(message);
+      // Закрыть выпадающий список упоминаний и очистить поле
+      hideMentionDropdown();
       if (input) {
         input.value = "";
       }

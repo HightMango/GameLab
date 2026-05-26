@@ -333,7 +333,6 @@ loadProfile().catch((error) => {
 
 /* ===== Обработка настроек ===== */
 const langSelect = document.getElementById("lang-select");
-const themeButtons = document.querySelectorAll(".theme-option");
 
 // Установить текущий язык
 if (langSelect) {
@@ -341,17 +340,5 @@ if (langSelect) {
   langSelect.addEventListener("change", () => {
     setLang(langSelect.value);
     applyTranslations();
-  });
-}
-
-// Установить текущую тему
-if (themeButtons.length) {
-  themeButtons.forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.theme === getTheme());
-    btn.addEventListener("click", () => {
-      setTheme(btn.dataset.theme);
-      themeButtons.forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-    });
   });
 }

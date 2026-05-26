@@ -2,7 +2,7 @@ const path = require("path");
 const sqlite3 = require("sqlite3").verbose();
 
 const dbPath = path.join(__dirname, "database.sqlite");
-const MODERATOR_EMAILS = ["moderator@example.com", "moderator1@example.com"];
+const MODERATOR_EMAILS = ["moderator1@example.com"];
 
 function run(db, sql, params = []) {
   return new Promise((resolve, reject) => {

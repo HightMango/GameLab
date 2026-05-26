@@ -6,7 +6,7 @@
 После возвращения (запуск)
 1) Backend
 
-cd D:\Project1\CursorProject\GameLab\server
+cd D:\Project1\GameLab\server
 & "C:\Program Files\nodejs\npm.cmd" run dev
 
 2) Frontend (в отдельном терминале)

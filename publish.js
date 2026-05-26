@@ -34,6 +34,8 @@ document.addEventListener("DOMContentLoaded", () => {
     return;
   }
 
+  // Note: native genre <select> was replaced with checkbox group in the markup.
+
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
 
@@ -58,6 +60,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const formData = new FormData(form);
+    // Collect selected genres and append as JSON string for the backend
+    const selectedGenres = Array.from(form.querySelectorAll('input[name="genres"]:checked')).map(cb => cb.value);
+    // Remove single 'genre' if present, then append 'genres' as JSON
+    try { formData.delete('genre'); } catch (e) {}
+    formData.append('genres', JSON.stringify(selectedGenres));
 
     if (submitBtn) {
       submitBtn.disabled = true;

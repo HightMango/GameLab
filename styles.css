@@ -227,6 +227,49 @@ input::placeholder {
   flex-wrap: wrap;
 }
 
+/* ===== Sticky footer (non-intrusive) =====
+   Keep footer at the bottom of the viewport without changing
+   internal layouts of pages. Add this at the end so it has
+   low-risk specificity and won't override page-specific rules. */
+html {
+  height: 100%;
+}
+
+body {
+  /* Ensure the page is at least viewport height and layout flows vertically */
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Main content and common page wrappers should grow to fill available space.
+   These selectors are non-intrusive — they do not change display type (grid/flex)
+   used inside the pages, only how the element participates in the body layout. */
+main,
+.catalog,
+.games-page,
+.forum-page,
+.study-page,
+.profile-page,
+.asset-page,
+.publish-page,
+.game-detail-page,
+.moderator-page,
+.legal-page,
+.auth-page,
+.profile-shell,
+.publish-shell,
+.moderator-shell {
+  flex: 1 0 auto;
+  /* allow internal grid/flex children to size/shrink properly */
+  min-height: 0;
+}
+
+/* Footer should not shrink when viewport is small */
+.site-footer {
+  flex-shrink: 0;
+}
+
 .footer-copy {
   margin: 0;
   color: var(--muted);
@@ -850,3 +893,4 @@ html[data-theme="light"] .site-footer {
   background: #e5e7eb;
   border-top-color: var(--line);
 }
+

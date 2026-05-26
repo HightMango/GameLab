@@ -731,7 +731,8 @@ function renderGame(game) {
   document.title = `GameLab - ${title}`;
 
   if (gameGenreEl) {
-    gameGenreEl.textContent = metaValue(game.genre);
+    const genreArray = Array.isArray(game.genre) ? game.genre : (game.genre ? [game.genre] : []);
+    gameGenreEl.textContent = genreArray.length ? genreArray.join(', ') : '—';
   }
   if (gameTitleEl) {
     gameTitleEl.textContent = title;

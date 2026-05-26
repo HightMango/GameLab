@@ -579,15 +579,7 @@ function t(key) {
   return (TRANSLATIONS[lang] && TRANSLATIONS[lang][key]) || key;
 }
 
-/* ===== Управление темой ===== */
-function getTheme() {
-  return localStorage.getItem("gamelab_theme") || "dark";
-}
-
-function setTheme(theme) {
-  localStorage.setItem("gamelab_theme", theme);
-  document.documentElement.setAttribute("data-theme", theme);
-}
+/* Theme switching removed — feature disabled per project decision */
 
 /* ===== Применить переводы ===== */
 function applyTranslations() {
@@ -641,12 +633,7 @@ function applyTranslations() {
   if (settingsTitle) settingsTitle.textContent = t("settings");
   const langLabel = document.querySelector(".settings-panel label[for='lang-select']");
   if (langLabel) langLabel.textContent = t("language");
-  const themeLabel = document.querySelector(".settings-panel label[for='theme-toggle']");
-  if (themeLabel) themeLabel.textContent = t("theme");
-  const themeDarkOpt = document.querySelector(".settings-panel .theme-option[data-theme='dark']");
-  const themeLightOpt = document.querySelector(".settings-panel .theme-option[data-theme='light']");
-  if (themeDarkOpt) themeDarkOpt.querySelector("span").textContent = t("theme_dark");
-  if (themeLightOpt) themeLightOpt.querySelector("span").textContent = t("theme_light");
+  // Theme selection UI removed; nothing to translate here.
 
   // Авторизация
   const authHead = document.querySelector(".auth-head h1");
@@ -686,7 +673,27 @@ function applyTranslations() {
   const regPasswordInput = document.getElementById("register-password");
   if (regPasswordInput) regPasswordInput.placeholder = t("register_password_ph");
   const consentSpan = document.querySelector(".register-consent span");
-  if (consentSpan) consentSpan.innerHTML = t("consent_text");
+  if (consentSpan) {
+    consentSpan.innerHTML = t("consent_text");
+    // Переназначаем ссылки внутри переведённого HTML на реальные страницы
+    try {
+      const links = consentSpan.querySelectorAll("a.policy-link");
+      if (links && links.length) {
+        if (links[0]) {
+          links[0].setAttribute("href", "privacy.html");
+          links[0].setAttribute("target", "_blank");
+          links[0].setAttribute("rel", "noopener noreferrer");
+        }
+        if (links[1]) {
+          links[1].setAttribute("href", "terms.html");
+          links[1].setAttribute("target", "_blank");
+          links[1].setAttribute("rel", "noopener noreferrer");
+        }
+      }
+    } catch (e) {
+      // fail silently if DOM structure is unexpected
+    }
+  }
   const createBtn = document.querySelector("#register-form .btn-secondary");
   if (createBtn) createBtn.textContent = t("create_account");
   const dividerSpan = document.querySelector(".divider span");
@@ -1239,6 +1246,23 @@ function applyTranslations() {
       if (genreKeys[i]) opt.textContent = t(genreKeys[i]);
     });
   }
+  // If the new checkbox group is used instead of a select, translate checkbox labels
+  const genresGroup = document.getElementById("genres-group");
+  if (genresGroup) {
+    const inputs = Array.from(genresGroup.querySelectorAll('input[name="genres"]'));
+    const genreKeys = ["genre_action", "genre_rpg", "genre_strategy", "genre_adventure", "genre_simulation", "genre_puzzle", "genre_platformer", "genre_horror", "genre_racing", "genre_sports", "genre_other"];
+    inputs.forEach((input, i) => {
+      const key = genreKeys[i];
+      const label = input.parentElement;
+      if (!label) return;
+      if (key) {
+        // Rebuild label preserving the input element
+        label.textContent = "";
+        label.appendChild(input);
+        label.appendChild(document.createTextNode(' ' + t(key)));
+      }
+    });
+  }
   const archiveLabel = document.querySelector('label[for="game-archive"]');
   if (archiveLabel) archiveLabel.textContent = t("game_archive");
   const coverLabel = document.querySelector('label[for="game-thumb"]');
@@ -1352,9 +1376,7 @@ function applyTranslations() {
 
 /* ===== Инициализация ===== */
 document.addEventListener("DOMContentLoaded", () => {
-  // Установить тему
-  setTheme(getTheme());
-
+  // Theme switching disabled — keep default styles.
   // Установить язык
   document.documentElement.lang = getLang();
 

@@ -213,7 +213,12 @@ function renderSubmission(submission) {
   document.title = `GameLab - Review: ${title}`;
 
   if (genreEl) {
-    genreEl.textContent = metaValue(submission.genre);
+    const genreArray = Array.isArray(submission.genres)
+      ? submission.genres
+      : Array.isArray(submission.genre)
+      ? submission.genre
+      : (submission.genre ? [submission.genre] : []);
+    genreEl.textContent = genreArray.length ? genreArray.join(', ') : '—';
   }
   if (titleEl) {
     titleEl.textContent = title;

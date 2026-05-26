@@ -199,10 +199,28 @@ async function initDb() {
   `);
 }
 
+function parseGenres(value) {
+  if (value == null || value === "") return [];
+  if (Array.isArray(value)) return value;
+  if (typeof value === "string") {
+    // Try parse JSON array/string
+    try {
+      const parsed = JSON.parse(value);
+      if (Array.isArray(parsed)) return parsed;
+      if (typeof parsed === "string" && parsed) return [parsed];
+    } catch (e) {
+      // not JSON, fall back to raw string
+      return [value];
+    }
+  }
+  return [];
+}
+
 module.exports = {
   db,
   run,
   get,
   all,
-  initDb
+  initDb,
+  parseGenres
 };

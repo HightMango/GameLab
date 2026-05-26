@@ -241,3 +241,87 @@ html[data-theme="light"] .publish-consent {
 html[data-theme="light"] .form-section h3 {
   color: #374151;
 }
+
+/* Custom select (genre) styled like mention dropdown */
+.custom-select {
+  position: relative;
+  width: 100%;
+}
+.custom-select-trigger {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 1px solid #415392;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #13214a, #0e1838);
+  color: var(--text);
+  padding: 11px 12px;
+  font-size: 0.93rem;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.custom-select-trigger:focus {
+  outline: none;
+  border-color: #69b9ff;
+  box-shadow: 0 0 0 3px rgba(87, 199, 255, 0.12);
+}
+
+/* Reuse mention-dropdown look for genre list */
+.mention-dropdown {
+  position: absolute;
+  background: rgba(15,22,48,0.98);
+  border: 1px solid rgba(65,83,146,0.25);
+  border-radius: 8px;
+  max-height: 200px;
+  overflow-y: auto;
+  z-index: 1000;
+  list-style: none;
+  margin: 6px 0 0 0;
+  padding: 4px 0;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+.mention-dropdown .mention-item {
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  color: #eef2ff;
+}
+.mention-dropdown .mention-item.active,
+.mention-dropdown .mention-item:hover {
+  background: #2b5d8a;
+  color: #ffffff;
+}
+.mention-dropdown .mention-empty {
+  padding: 6px 12px;
+  color: #98a8d6;
+  font-style: italic;
+}
+
+/* hide native select when custom select is active */
+.custom-select > select {
+  display: none !important;
+}
+
+/* Genres checkbox group styling */
+.genres-checkbox-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+.genres-checkbox-group label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #415392;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #13214a, #0e1838);
+  color: #eef2ff;
+  cursor: pointer;
+  font-size: 0.92rem;
+}
+.genres-checkbox-group input[type="checkbox"] {
+  margin: 0;
+  accent-color: #57c7ff;
+}
